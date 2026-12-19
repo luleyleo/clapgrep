@@ -13,7 +13,7 @@ log = "0.4.35"
 env_logger = { version = "0.11.13", default-features = false }
 anyhow = "1.0.105"
 glob = "0.3.4"
-zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
 xml = { package = "quick-xml", version = "0.39.4" }
 
 # Anything glib related

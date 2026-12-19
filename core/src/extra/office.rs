@@ -86,12 +86,14 @@ pub fn open_pptx<P: AsRef<Path>>(path: P) -> anyhow::Result<Slides> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name().starts_with("ppt/slides/slide") {
-            let slide_idx = get_pptx_slide_index(c_file.name())?;
+        if let Ok(name) = c_file.name() {
+            if name.starts_with("ppt/slides/slide") {
+                let slide_idx = get_pptx_slide_index(name.as_ref())?;
 
-            let mut buff = String::new();
-            c_file.read_to_string(&mut buff)?;
-            xml_data.push((slide_idx, buff));
+                let mut buff = String::new();
+                c_file.read_to_string(&mut buff)?;
+                xml_data.push((slide_idx, buff));
+            }
         }
     }
 
@@ -147,7 +149,7 @@ pub fn open_odp<P: AsRef<Path>>(path: P) -> anyhow::Result<Slides> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == "content.xml" {
+        if c_file.name().is_ok_and(|name| name == "content.xml") {
             c_file.read_to_string(&mut xml_data)?;
             break;
         }
@@ -209,7 +211,7 @@ pub fn open_docx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == "word/document.xml" {
+        if c_file.name().is_ok_and(|name| name == "word/document.xml") {
             c_file.read_to_string(&mut xml_data)?;
             break;
         }
@@ -263,13 +265,15 @@ pub fn open_xlsx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == "xl/sharedStrings.xml"
-            || c_file.name().starts_with("xl/charts/")
-            || (c_file.name().starts_with("xl/worksheets") && c_file.name().ends_with(".xml"))
-        {
-            let mut _buff = String::new();
-            c_file.read_to_string(&mut _buff)?;
-            xml_data += _buff.as_str();
+        if let Ok(name) = c_file.name() {
+            if name == "xl/sharedStrings.xml"
+                || name.starts_with("xl/charts/")
+                || (name.starts_with("xl/worksheets") && name.ends_with(".xml"))
+            {
+                let mut _buff = String::new();
+                c_file.read_to_string(&mut _buff)?;
+                xml_data += _buff.as_str();
+            }
         }
     }
 
@@ -323,7 +327,7 @@ fn open_od<P: AsRef<Path>>(path: P, content_name: &str, tags: &[&str]) -> anyhow
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == content_name {
+        if c_file.name().is_ok_and(|name| name == content_name) {
             c_file.read_to_string(&mut xml_data)?;
             break;
         }
