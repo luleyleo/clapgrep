@@ -7,19 +7,19 @@ flume = "0.12.0"
 regex = "1.13"
 grep = "0.4"
 ignore = "0.4"
-gettext-rs = { version = "0.7.7", features = ["gettext-system"] }
-toml = "1.1.5"
-serde = { version = "1.0.229", features = ["derive"] }
-log = "0.4.34"
-env_logger = { version = "0.11.11", default-features = false }
-anyhow = "1.0.104"
+gettext-rs = { version = "0.9.0", features = ["gettext-system"] }
+toml = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+log = "0.4.35"
+env_logger = { version = "0.11.13", default-features = false }
+anyhow = "1.0.105"
 glob = "0.3.4"
 zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 xml = { package = "quick-xml", version = "0.39.4" }
 
 # Anything glib related
 [workspace.dependencies.gtk]
-version = "0.11.4"
+version = "0.11.5"
 package = "gtk4"
 features = ["blueprint", "v4_20"]
 
@@ -29,11 +29,11 @@ package = "libadwaita"
 features = ["v1_8"]
 
 [workspace.dependencies.gio]
-version = "0.22.9"
+version = "0.22.11"
 features = ["v2_84"]
 
 [workspace.dependencies.sourceview5]
-version = "0.11.2"
+version = "0.11.3"
 features = ["gtk_v4_12", "v5_12"]
 
 [workspace.dependencies.poppler-rs]
