@@ -3,7 +3,7 @@
 use crate::search::SearchSink;
 use anyhow::{anyhow, Context};
 use grep::{regex::RegexMatcher, searcher::Searcher};
-use std::{error::Error, fs::File, io::Read, mem, path::Path};
+use std::{error::Error, fs::File, io::Read, mem, ops::Deref, path::Path};
 use xml::{events::Event, Reader};
 use zip::ZipArchive;
 
@@ -86,12 +86,14 @@ pub fn open_pptx<P: AsRef<Path>>(path: P) -> anyhow::Result<Slides> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name().starts_with("ppt/slides/slide") {
-            let slide_idx = get_pptx_slide_index(c_file.name())?;
+        if let Ok(name) = c_file.name() {
+            if name.starts_with("ppt/slides/slide") {
+                let slide_idx = get_pptx_slide_index(name.as_ref())?;
 
-            let mut buff = String::new();
-            c_file.read_to_string(&mut buff)?;
-            xml_data.push((slide_idx, buff));
+                let mut buff = String::new();
+                c_file.read_to_string(&mut buff)?;
+                xml_data.push((slide_idx, buff));
+            }
         }
     }
 
@@ -106,19 +108,19 @@ pub fn open_pptx<P: AsRef<Path>>(path: P) -> anyhow::Result<Slides> {
         let mut text = String::new();
         loop {
             match xml_reader.read_event_into(&mut buf) {
-                Ok(Event::Start(ref e)) => match e.name().into_inner() {
-                    b"a:p" => {
+                Ok(Event::Start(ref e)) => match e.name().as_ref() {
+                    "a:p" => {
                         to_read = true;
                         text.push('\n');
                     }
-                    b"a:t" => {
+                    "a:t" => {
                         to_read = true;
                     }
                     _ => (),
                 },
                 Ok(Event::Text(e)) => {
                     if to_read {
-                        text.push_str(e.decode().unwrap().as_ref());
+                        text.push_str(e.deref());
                         to_read = false;
                     }
                 }
@@ -147,7 +149,7 @@ pub fn open_odp<P: AsRef<Path>>(path: P) -> anyhow::Result<Slides> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == "content.xml" {
+        if c_file.name().is_ok_and(|name| name == "content.xml") {
             c_file.read_to_string(&mut xml_data)?;
             break;
         }
@@ -163,25 +165,25 @@ pub fn open_odp<P: AsRef<Path>>(path: P) -> anyhow::Result<Slides> {
         let mut text = String::new();
         loop {
             match xml_reader.read_event_into(&mut buf) {
-                Ok(Event::Start(ref e)) => match e.name().into_inner() {
-                    b"text:p" => {
+                Ok(Event::Start(ref e)) => match e.name().as_ref() {
+                    "text:p" => {
                         to_read = true;
                         text.push('\n');
                     }
-                    b"text:span" => {
+                    "text:span" => {
                         to_read = true;
                     }
                     _ => (),
                 },
-                Ok(Event::End(ref e)) => match e.name().into_inner() {
-                    b"draw:page" => {
+                Ok(Event::End(ref e)) => match e.name().as_ref() {
+                    "draw:page" => {
                         slides.push(mem::take(&mut text));
                     }
                     _ => (),
                 },
                 Ok(Event::Text(e)) => {
                     if to_read {
-                        text.push_str(e.decode().unwrap().as_ref());
+                        text.push_str(e.deref());
                         to_read = false;
                     }
                 }
@@ -209,7 +211,7 @@ pub fn open_docx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == "word/document.xml" {
+        if c_file.name().is_ok_and(|name| name == "word/document.xml") {
             c_file.read_to_string(&mut xml_data)?;
             break;
         }
@@ -224,17 +226,17 @@ pub fn open_docx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
         let mut to_read = false;
         loop {
             match xml_reader.read_event_into(&mut buf) {
-                Ok(Event::Start(ref e)) => match e.name().into_inner() {
-                    b"w:p" => {
+                Ok(Event::Start(ref e)) => match e.name().as_ref() {
+                    "w:p" => {
                         to_read = true;
                         txt.push("\n".to_string());
                     }
-                    b"w:t" => to_read = true,
+                    "w:t" => to_read = true,
                     _ => (),
                 },
                 Ok(Event::Text(e)) => {
                     if to_read {
-                        txt.push(e.decode().unwrap().to_string());
+                        txt.push(e.deref().to_string());
                         to_read = false;
                     }
                 }
@@ -263,13 +265,15 @@ pub fn open_xlsx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == "xl/sharedStrings.xml"
-            || c_file.name().starts_with("xl/charts/")
-            || (c_file.name().starts_with("xl/worksheets") && c_file.name().ends_with(".xml"))
-        {
-            let mut _buff = String::new();
-            c_file.read_to_string(&mut _buff)?;
-            xml_data += _buff.as_str();
+        if let Ok(name) = c_file.name() {
+            if name == "xl/sharedStrings.xml"
+                || name.starts_with("xl/charts/")
+                || (name.starts_with("xl/worksheets") && name.ends_with(".xml"))
+            {
+                let mut _buff = String::new();
+                c_file.read_to_string(&mut _buff)?;
+                xml_data += _buff.as_str();
+            }
         }
     }
 
@@ -281,12 +285,12 @@ pub fn open_xlsx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
         let mut xml_reader = Reader::from_str(xml_data.as_ref());
         loop {
             match xml_reader.read_event_into(&mut buf) {
-                Ok(Event::Start(ref e)) => match e.name().into_inner() {
-                    b"t" => {
+                Ok(Event::Start(ref e)) => match e.name().as_ref() {
+                    "t" => {
                         to_read = true;
                         txt.push("\n".to_string());
                     }
-                    b"a:t" => {
+                    "a:t" => {
                         to_read = true;
                         txt.push("\n".to_string());
                     }
@@ -294,8 +298,7 @@ pub fn open_xlsx<P: AsRef<Path>>(path: P) -> anyhow::Result<Document> {
                 },
                 Ok(Event::Text(e)) => {
                     if to_read {
-                        let text = e.decode().unwrap();
-                        txt.push(text.to_string());
+                        txt.push(e.deref().to_string());
                         to_read = false;
                     }
                 }
@@ -323,7 +326,7 @@ fn open_od<P: AsRef<Path>>(path: P, content_name: &str, tags: &[&str]) -> anyhow
 
     for i in 0..archive.len() {
         let mut c_file = archive.by_index(i).unwrap();
-        if c_file.name() == content_name {
+        if c_file.name().is_ok_and(|name| name == content_name) {
             c_file.read_to_string(&mut xml_data)?;
             break;
         }
@@ -340,9 +343,9 @@ fn open_od<P: AsRef<Path>>(path: P, content_name: &str, tags: &[&str]) -> anyhow
             match xml_reader.read_event_into(&mut buf) {
                 Ok(Event::Start(ref e)) => {
                     for tag in tags {
-                        if e.name().into_inner() == tag.as_bytes() {
+                        if e.name().as_ref() == *tag {
                             to_read = true;
-                            if e.name().into_inner() == b"text:p" {
+                            if e.name().as_ref() == "text:p" {
                                 txt.push("\n".to_string());
                             }
                             break;
@@ -351,7 +354,7 @@ fn open_od<P: AsRef<Path>>(path: P, content_name: &str, tags: &[&str]) -> anyhow
                 }
                 Ok(Event::Text(e)) => {
                     if to_read {
-                        txt.push(e.decode().unwrap().to_string());
+                        txt.push(e.deref().to_string());
                         to_read = false;
                     }
                 }

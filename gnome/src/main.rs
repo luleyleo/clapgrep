@@ -19,7 +19,8 @@ mod build;
 fn main() {
     env_logger::init();
 
-    i18n::setup_gettext();
+    // Must be called as early as possible, but after log initialization
+    unsafe { i18n::setup_gettext() };
 
     gtk::init().expect("Failed to initialize Gtk");
     adw::init().expect("Failed to initialize Adwaita");
