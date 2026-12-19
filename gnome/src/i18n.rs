@@ -2,7 +2,12 @@ use crate::build;
 use gettextrs::{gettext, ngettext};
 use std::path::PathBuf;
 
-pub fn setup_gettext() {
+/// Configures gettext for the application.
+///
+/// # Safety
+///
+/// This function must only be called once, at the start of the application.
+pub unsafe fn setup_gettext() {
     let mut text_domain = gettextrs::TextDomain::new(build::APP_ID);
 
     if cfg!(debug_assertions) {
@@ -13,7 +18,7 @@ pub fn setup_gettext() {
         text_domain = text_domain.push(assets_dir);
     }
 
-    if let Err(error) = text_domain.init() {
+    if let Err(error) = unsafe { text_domain.init() } {
         log::error!("Failed to setup gettext: {error}");
     };
 }
