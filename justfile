@@ -41,7 +41,7 @@ install-flatpak: setup-flatpak-repos
 
 update-potfiles:
   rm -f locale/POTFILES
-  echo assets/gtk/help-overlay.blp >> locale/POTFILES
+  echo assets/gtk/shortcuts-dialog.blp >> locale/POTFILES
   echo assets/de.leopoldluley.Clapgrep.desktop.in.in >> locale/POTFILES
   echo assets/de.leopoldluley.Clapgrep.metainfo.xml.in.in >> locale/POTFILES
   fd .blp gnome/src/ui >> locale/POTFILES
